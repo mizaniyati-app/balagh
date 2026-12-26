@@ -26,7 +26,7 @@ const err = e => { const m = (e && (e.message || e.error_description)) || String
 /* ================= وضع العرض ================= */
 function Demo(){
   const I = window.I18N || {lang:'ar'}, EN = I.lang === 'en';
-  const K = 'balagh-demo-v1-' + I.lang;
+  const K = 'balagh-demo-v2-' + I.lang;
   const W = (a, e) => EN ? e : a;
   let d, subs = [];
   function seed(){
@@ -39,7 +39,7 @@ function Demo(){
       {id:'u-b', email:'b@demo', name:W('نوف القحطاني','Nouf Al-Qahtani')}
     ];
     const companies = [
-      {id:'c1', name:W('شركة الأفق التجارية','Al-Ofuq Trading Co.'), code:'demo01', invite:'AFQ7K2', plan:'monthly', active:true, paid_until:now+21*D, next_no:1012, created_at:now-40*D},
+      {id:'c1', name:W('شركة الأفق التجارية','Al-Ofuq Trading Co.'), code:'demo01', invite:'AFQ7K2', plan:'monthly', active:true, paid_until:now+21*D, next_no:1014, created_at:now-420*D},
       {id:'c2', name:W('عيادات النخبة','Elite Clinics'), code:'demo02', invite:'NKB4Q9', plan:'trial', active:true, paid_until:now+9*D, next_no:1003, created_at:now-5*D},
       {id:'c3', name:W('مدارس الريادة الأهلية','Riyada Private Schools'), code:'demo03', invite:'RYD2M5', plan:'yearly', active:true, paid_until:now+300*D, next_no:1006, created_at:now-65*D},
       {id:'c4', name:W('مكتب الإتقان العقاري','Itqan Real Estate'), code:'demo04', invite:'ETQ8L1', plan:'trial', active:true, paid_until:now-2*D, next_no:1001, created_at:now-16*D}
@@ -75,6 +75,15 @@ function Demo(){
     mk('c1',1003,W('تعريف ماسح ضوئي','Scanner driver setup'),W('الأرشيف','Archive'),'prn',1,W('هيا','Haya'),3,'u-r',120,90);
     mk('c1',1002,W('كلمة مرور البريد انقفلت','Email password locked'),W('المبيعات','Sales'),'app',2,W('تركي','Turki'),3,'u-k',140,3);
     mk('c1',1001,W('تغيير بطارية UPS','Replace UPS battery'),W('غرفة السيرفرات','Server room'),'pwr',2,W('الإدارة','Management'),3,'u-f',160,40);
+    mk('c1',1013,W('كيبورد ما يكتب','Keyboard not typing'),W('خدمة العملاء','Customer service'),'dev',1,W('لمى','Lama'),3,'u-r',.55,.3);
+    mk('c1',1014,W('إيميل موظف جديد','New employee email'),W('الموارد البشرية','HR'),'app',2,W('بدر','Bader'),3,'u-s',.5,.35);
+    /* سجل سنة وشوي عشان التقارير الشهرية والسنوية تبان، كله مخترع */
+    const PST = [['dev',W('جهاز ما يشتغل','PC won’t start')],['prn',W('حبر الطابعة خلص','Printer out of toner')],['net',W('النت بطيء','Slow internet')],['app',W('تحديث برنامج','Software update')],['ac',W('المكيف ما يبرّد','A/C not cooling')],['pwr',W('لمبة محترقة','Burnt light')],['dev',W('الشاشة ترمش','Flickering monitor')],['net',W('نقطة شبكة مفصولة','Network port down')],['prn',W('الورق يعلق في الطابعة','Paper jam')],['oth',W('قفل باب معلّق','Stuck door lock')]];
+    const PLC = [W('الاستقبال','Reception'),W('المحاسبة','Accounts'),W('المبيعات','Sales'),W('المستودع','Warehouse'),W('الدور الثاني','2nd floor'),W('الأرشيف','Archive')], TC = ['u-k','u-s','u-f','u-r'];
+    let sd = 7; const rnd = () => (sd = (sd*16807) % 2147483647)/2147483647;
+    for (let day = 8, no = 1000; day < 420 && no > 0; day++) { const k = rnd() < .34 ? 0 : rnd() < .55 ? 1 : 2;
+      for (let j = 0; j < k; j++) { const c = PST[Math.floor(rnd()*PST.length)], pr = rnd() < .2 ? 3 : rnd() < .5 ? 2 : 1, sla = {1:72, 2:24, 3:4}[pr], at = new Date(now - day*D); at.setHours(8 + Math.floor(rnd()*8), Math.floor(rnd()*60), 0, 0);
+        const t = {id:uid(), company_id:'c1', no:no--, title:c[1], location:PLC[Math.floor(rnd()*PLC.length)], category:c[0], priority:pr, requester:W('موظف','Staff'), phone:'', details:'', photo:'', status:3, tech_id:TC[Math.floor(rnd()*4)], created_at:+at, done_at:+at + Math.min(sla*(rnd() < .12 ? 1.3 : .1 + rnd()*.6), 120)*H}; tickets.push(t); } }
     mk('c2',1003,W('جهاز الأشعة ما يتصل بالشبكة','X-ray machine not on network'),W('غرفة الأشعة','X-ray room'),'net',3,W('د. منى','Dr. Mona'),0,'',1);
     mk('c2',1002,W('طابعة الوصفات معلّقة','Prescription printer stuck'),W('الصيدلية','Pharmacy'),'prn',2,W('أحمد','Ahmed'),3,'',20,2);
     mk('c3',1006,W('البروجكتر في فصل ٣/ب','Projector in class 3B'),W('الفصل ٣/ب','Class 3B'),'dev',1,W('أ. سعد','Mr. Saad'),0,'',3);
@@ -83,6 +92,8 @@ function Demo(){
   const load = () => { try { d = JSON.parse(localStorage.getItem(K)); } catch(e) {} if (!d || !d.companies) d = seed(); };
   const save = () => { try { localStorage.setItem(K, JSON.stringify(d)); } catch(e) {} };
   load();
+  /* تبديل اللغة داخل العرض يبقيك بنفس الدور والصفحة */
+  try { const as = sessionStorage.getItem('balagh-as'); sessionStorage.removeItem('balagh-as'); if (as && d.users.some(u => u.id === as)) { d.session = as; save(); } } catch(e) {}
   addEventListener('storage', e => { if (e.key === K) { load(); subs.forEach(f => f({type:'remote'})); } });
   const emit = ev => { save(); subs.forEach(f => f(ev)); };
   const me = () => d.members.find(m => m.user_id === d.session);
@@ -169,7 +180,7 @@ function Live(){
       if (!m) return null; myCo = CO(m.company); return {id:user.id, name:m.name, role:m.role, company:myCo}; },
     async createCompany(name, userName){ return CO(await q(sb.rpc('create_company', {p_name:name, p_user_name:userName}))); },
     async joinCompany(inv, name){ return CO(await q(sb.rpc('join_company', {p_invite:inv, p_name:name}))); },
-    async tickets(){ return (await q(sb.from('tickets').select('*,tech:members(name)').order('created_at', {ascending:false}).limit(1000))).map(T); },
+    async tickets(){ const out = []; for (let i = 0; i < 10; i++) { const r = await q(sb.from('tickets').select('*,tech:members(name)').order('created_at', {ascending:false}).order('id').range(i*1000, i*1000 + 999)); out.push(...r); if (r.length < 1000) break; } return out.map(T); },
     async events(tid){ return (await q(sb.from('events').select('*').eq('ticket_id', tid).order('created_at'))).map(e => ({...e, created_at:ms(e.created_at)})); },
     async updateTicket(t, patch, log){ const r = await q(sb.from('tickets').update(patch).eq('id', t.id).select('*,tech:members(name)').single());
       if (log) await this.addEvent(t, log); return T(r); },
