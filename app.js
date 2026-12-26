@@ -85,7 +85,14 @@ let ME = null, TK = [], MEM = [], unsub = null, tab = 'home', flt = 'open', q = 
 
 /* ---------- أدوات ---------- */
 function anim(sel){ if (!G) return; G.from(sel || '#root .an', {y:18, opacity:0, duration:.45, stagger:.05, ease:'power2.out', clearProps:'transform,opacity'}); }
-function show(html, a = true){ root.innerHTML = html; root.scrollTo(0,0); ambient(); if (a) anim(); }
+/* يتعرف على الجهاز لحاله (آيفون / أندرويد / ويندوز) ويقيس الشاشة الفعلية، والتصميم كله يتقاس عليها */
+const OS = (() => { const u = navigator.userAgent, mt = navigator.maxTouchPoints || 0; return /iphone|ipod/i.test(u) ? 'ios' : /ipad/i.test(u) || (/macintosh/i.test(u) && mt > 1) ? 'ios' : /android/i.test(u) ? 'android' : /windows/i.test(u) ? 'windows' : /macintosh/i.test(u) ? 'mac' : 'other'; })();
+function size(){ if (document.body.classList.contains('kb')) return; const d = document.documentElement, w = innerWidth, h = root.clientHeight || innerHeight, ah = root.querySelector('.ah');
+  d.dataset.os = OS; d.dataset.form = w >= 1100 ? 'pc' : Math.min(w, innerHeight) >= 600 ? 'tab' : 'ph'; d.dataset.tall = h >= 700 ? 1 : 0; d.dataset.low = h < 580 && w < 1100 ? 1 : 0; d.dataset.mid = h < 720 && w < 1100 ? 1 : 0;
+  d.style.setProperty('--rh', h + 'px'); d.style.setProperty('--hh', (ah ? ah.offsetHeight : 0) + 'px'); d.style.setProperty('--s', Math.min(1, Math.max(0, (h - 480)/260)).toFixed(3)); }
+addEventListener('resize', size); addEventListener('orientationchange', () => setTimeout(size, 250));
+const RO = window.ResizeObserver ? new ResizeObserver(size) : null; if (RO) RO.observe(root);
+function show(html, a = true){ root.innerHTML = html; root.classList.toggle('one', !!root.querySelector(':scope>.pub,:scope>.auth')); size(); root.scrollTo(0,0); ambient(); if (a) anim(); }
 function toast(t){ const e = $('toast'); e.textContent = t;
   if (G) { G.killTweensOf(e); G.fromTo(e, {opacity:0, y:16}, {opacity:1, y:0, duration:.3}); G.to(e, {opacity:0, y:10, delay:2.2, duration:.3}); }
   else { e.style.opacity = 1; setTimeout(() => e.style.opacity = 0, 2400); } }
@@ -95,7 +102,9 @@ const clogo = n => { let h = 0; for (const c of String(n)) h = (h*31 + c.charCod
   return `<svg class="clg" viewBox="0 0 64 64" role="img" aria-label="${esc(n)}"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><path d="M32 3 57 17.5v29L32 61 7 46.5v-29z" fill="url(#${id})"/><path d="M32 8.5 52.2 20.2v23.6L32 55.5 11.8 43.8V20.2z" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="1.6"/><path d="M32 3 57 17.5 7 46.5v-29z" fill="#fff" opacity=".16"/><text x="32" y="${s.length > 1 ? 41 : 43}" text-anchor="middle" font-size="${s.length > 1 ? 25 : 31}" font-weight="700" fill="#061222">${esc(s)}</text></svg>`; };
 const cname = (n, sm) => `<div class="hid">${clogo(n)}<div><small>${sm}</small><h1 class="cn">${esc(n)}</h1></div></div>`;
 const orb0 = (ic, h, s, k) => `<div class="orb vo" style="--k:var(--c-${k || 'aqu'})"><svg viewBox="0 0 320 320" aria-hidden="true"><circle class="o0" cx="160" cy="160" r="122"/><circle class="o2" cx="160" cy="160" r="84"/></svg><div class="ob0">${svg(ic)}<h2>${h}</h2>${s ? `<em>${s}</em>` : ''}</div><s></s></div>`;
-function openSheet(html){ if (G) G.killTweensOf(['#pn', '#sheet .bd']); $('pn').innerHTML = '<div class="grab"></div>' + html; const s = $('sheet'); s.classList.add('open'); s.removeAttribute('aria-hidden');
+/* رأس ثابت لكل نافذة: زر الإغلاق دايم قدامك، والسحب لتحت يقفل */
+const shHd = () => `<div class="shd"><div class="grab"></div><button type="button" data-x aria-label="${L('إغلاق','Close')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button></div>`;
+function openSheet(html){ if (G) G.killTweensOf(['#pn', '#sheet .bd']); $('pn').innerHTML = shHd() + html; const s = $('sheet'); s.classList.add('open'); $('pn').scrollTop = 0; s.removeAttribute('aria-hidden');
   if (G) { G.fromTo(s.querySelector('.bd'), {opacity:0}, {opacity:1, duration:.25}); G.fromTo('#pn', {yPercent:100}, {yPercent:0, duration:.45, ease:'power3.out'}); } }
 function closeSheet(){ const s = $('sheet'); detId = null; if (!s.classList.contains('open')) return; s.setAttribute('aria-hidden', 'true');
   if (G) { G.to(s.querySelector('.bd'), {opacity:0, duration:.2}); G.to('#pn', {yPercent:100, duration:.3, ease:'power2.in', onComplete:() => s.classList.remove('open')}); }
@@ -276,7 +285,7 @@ async function app(t){
     ${CFG.whatsapp && isAdmin() ? `<a class="btn blk" href="https://wa.me/${esc(CFG.whatsapp)}">تواصل للتجديد</a><p class="sm mut">واتساب: <span dir="ltr">+${esc(CFG.whatsapp)}</span></p>` : ''}
     <button class="btn gh blk" style="margin-top:8px" id="lo">تسجيل خروج</button></div>${credit}</div>`), $('lo').onclick = logout;
   if (!root.querySelector('.amain')) {
-    root.innerHTML = `<div class="ah"><div class="hb"><div class="hid"><span id="clg0"></span><div><small>${isAdmin() ? 'المدير' : 'فني'}</small><b class="cn" id="cn"></b></div></div><div style="display:flex;gap:6px">${langBtn('hb2')}<button class="hbtn" id="bellB" aria-label="التنبيهات">${svg('bell','width:19px;height:19px')}<span class="dot" id="dot" hidden></span></button></div></div>
+    hs = 0; root.classList.remove('one'); root.innerHTML = `<div class="ah"><div class="hb"><div class="hid"><span id="clg0"></span><div><small>${isAdmin() ? 'المدير' : 'فني'}</small><b class="cn" id="cn"></b></div></div><div style="display:flex;gap:6px">${langBtn('hb2')}<button class="hbtn" id="bellB" aria-label="التنبيهات">${svg('bell','width:19px;height:19px')}<span class="dot" id="dot" hidden></span></button></div></div>
       <div class="hello" id="hello"></div><div class="helloSub" id="helloSub"></div></div>
       <main class="amain" id="am"></main>
       <nav class="bn"><div class="in">
@@ -292,7 +301,7 @@ async function app(t){
     await load();
   }
   root.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
-  render(true);
+  if (RO) RO.observe(root.querySelector('.ah')); render(true); size();
 }
 let upAt = 0; const upTxt = () => L('آخر تحديث ','Last updated ') + new Date(upAt || Date.now()).toLocaleTimeString(LOC, {hour:'numeric', minute:'2-digit', second:'2-digit'});
 async function load(){ try { [TK, MEM] = await Promise.all([A.tickets(), A.members()]); upAt = Date.now(); } catch(e) { toast(e.message); } }
@@ -325,7 +334,7 @@ function render(a){
   const c = ME.company, dl = daysLeft(c);
   const trial = isAdmin() && (c.plan === 'trial' || dl <= 5) ? `<div class="trial an"><span>${c.plan === 'trial' ? L('تجربة مجانية','Free trial') : L('الاشتراك','Plan')}: ${L('باقي ' + dl + ' يوم', dl + ' days left')}</span>${CFG.whatsapp ? `<a href="https://wa.me/${esc(CFG.whatsapp)}" style="color:inherit">اشترك</a>` : ''}</div>` : '';
   m.innerHTML = ({home, list, team, rep, qr:qrTab, set:setTab, me:meTab})[tab](trial);
-  bindTab();
+  root.classList.toggle('hom', tab === 'home'); bindDeck(); bindTab();
   if (a) { anim('#am .an'); if (G && tab === 'rep') { G.from('#am .gb', {scaleY:0, transformOrigin:'50% 100%', duration:.7, stagger:.02, ease:'power3.out'}); G.from('#am .gw', {width:0, duration:.8, stagger:.04, ease:'power3.out'}); }
     if (G && tab !== 'rep') G.from('#am .sla .bar i', {width:0, duration:.9, ease:'power2.out', stagger:.02}); }
   document.body.classList.add('ctlr'); if (tab === 'home') { roomLive(); if (a) countUp(); } else if (a && G) { G.from('#am .arc line.on,#am .lb0 .on,#am .eq i.on', {opacity:0, duration:.2, stagger:{amount:.7}}); }
@@ -386,31 +395,37 @@ const heat = () => { const g = [...Array(7)].map(() => Array(12).fill(0)); TK.fo
 const tgt = x => x ? `<button class="tg0" data-open="${esc(x.id)}" style="--k:var(--c-${kc(x)})"><i></i><b>${esc(x.title)}</b><span>${x.tech_name ? esc(x.tech_name) : L('بدون فني','Unassigned')}</span><em class="n">${leftT(x)}</em></button>` : `<div class="tg0" style="--k:var(--c-grn)"><i></i><b>${L('كل شي مخلّص','All clear')}</b></div>`;
 const reads = f => `<div class="rds">${[['open','blu',f.open.length,L('مفتوحة','Open')],['late','red',f.lt.length,L('متأخرة','Late')],['open','yel',f.free.length,L('بدون فني','Unassigned')],['s3','grn',f.today.length,L('انحلت اليوم','Solved today')]].map(r => `<button data-f="${r[0]}" class="${r[2] ? '' : 'z'}" style="--k:var(--c-${r[1]})"><b class="n" data-up="${r[2]}">${r[2]}</b><span>${r[3]}</span></button>`).join('')}</div>`;
 const rNums = m => { const n = span(...per(m, repO)), c = (v, x) => `<div><b class="n">${v}</b><span>${x}</span></div>`; return `<div class="rnn">${c(n.it.length, L('وصلت','Received'))}${c(n.dn.length, L('انحلت','Solved'))}${c(n.it.length ? pctOf(n.it) + '%' : '—', L('بوقتها','On time'))}${c(n.dn.length ? dur(avgOf(n.dn)) : '—', L('المتوسط','Average'))}</div>`; };
+let hs = 0;
+const deck = a => `<div class="dtb" role="tablist">${a.map((x,i) => `<button role="tab" data-sl="${i}" class="${i === hs ? 'on' : ''}">${x[0]}</button>`).join('')}</div><div class="deck" id="deck">${a.map(x => `<div class="sld ${x[2] || ''}">${x[1]}</div>`).join('')}</div>`;
+function bindDeck(){ const d = $('deck'); if (!d) return; const T = [...document.querySelectorAll('.dtb button')], S = [...d.children], pos = i => S[i].offsetLeft - S[0].offsetLeft, on = i => { hs = i; T.forEach((t,j) => { t.classList.toggle('on', i === j); t.setAttribute('aria-selected', i === j); }); };
+  if (hs >= S.length) hs = 0; on(hs); d.scrollLeft = pos(hs);
+  T.forEach((t,i) => t.onclick = () => { on(i); d.scrollTo({left:pos(i), behavior:'smooth'}); });
+  let tm = 0; d.addEventListener('scroll', () => { clearTimeout(tm); tm = setTimeout(() => { if (!d.isConnected || !d.clientWidth) return; on(Math.min(S.length - 1, Math.round(Math.abs(d.scrollLeft)/d.clientWidth))); }, 90); }, {passive:true}); }
 const room = tvm => { const f = facts(); return `<div class="room${tvm ? ' rtv' : ''}" id="room">${reads(f)}
-  ${pn('p-rad', '', `<canvas id="rad" role="img" aria-label="${L('رادار البلاغات المفتوحة','Radar of open requests')}"></canvas><div id="tgt"></div>`)}
-  ${pn('p-arc', L('ضمن المهلة','On time'), arc(f.pc))}
-  ${pn('p-led', L('الفنيين','Technicians'), leds())}
-  ${pn('p-eq', L('الأنواع','Types'), types(f.it))}
-  ${pn('p-ht', L('أوقات الذروة','Peak hours'), heat())}
-  ${tvm ? pn('p-rep', '', '<div id="rpt"></div>') : pn('p-rep', '', `${repNav()}${rNums(repM)}${chart2(repM, repO)}`)}</div>`; };
+  ${(P => tvm ? P.join('') : deck([[L('الرادار','Radar'), P[0], 'x1'],[L('الفنيين','Team'), P[1] + P[2], 'x2'],[L('الأنواع','Types'), P[3] + P[4], 'x3'],[L('التقارير','Reports'), P[5], 'x4'],[L('المزيد','More'), hmMore(), 'x5']]))([
+  pn('p-rad', '', `<canvas id="rad" role="img" aria-label="${L('رادار البلاغات المفتوحة','Radar of open requests')}"></canvas><div id="tgt"></div>`),
+  pn('p-arc', L('ضمن المهلة','On time'), arc(f.pc)),
+  pn('p-led', L('الفنيين','Technicians'), leds()),
+  pn('p-eq', L('الأنواع','Types'), types(f.it)),
+  pn('p-ht', L('أوقات الذروة','Peak hours'), heat()),
+  tvm ? pn('p-rep', '', '<div id="rpt"></div>') : pn('p-rep', '', `${repNav()}${rNums(repM)}${chart2(repM, repO)}`)])}</div>`; };
 let hmT = 0, hmI = 0;
 const meQ = () => TK.filter(x => x.status < 3 && (x.tech_id === ME.id || !x.tech_id));
 function roomLive(tvm){ const cv = $('rad'); if (!cv) return; const adm = tvm || isAdmin(), q = hot(adm ? TK.filter(x => x.status < 3) : meQ()); radar(cv, q, adm ? rTechs() : [{id:ME.id, n:L('مهامي','Mine')}, {id:'', n:L('متاحة','Available')}], q[0] && q[0].id);
   const bind = () => { const b = $('tgt').querySelector('[data-open]'); if (b && !tvm) b.onclick = () => detail(b.dataset.open); };
   cv.onclick = e => { const n = RD.near(e); if (!n || n[0] > 44) return; if (tvm) { const i = hot(TK.filter(x => x.status < 3)).slice(0, 12).findIndex(x => x.id === n[1].id); if (i >= 0) tvJump(0, i); } else detail(n[1].id); };
   clearInterval(hmT); if (tvm) return; const step = () => { if (!$('tgt') || !$('room')) return clearInterval(hmT); const x = q[hmI % Math.max(1, q.length)]; $('tgt').innerHTML = tgt(x); if (RD && x) RD.lock = x.id; bind(); hmI++; }; hmI = 0; step(); hmT = setInterval(step, 4000); }
-const countUp = () => { if (!G) return; document.querySelectorAll('#room [data-up]').forEach(e => { const v = {n:0}, z = +e.dataset.up; G.to(v, {n:z, duration:1, ease:'power2.out', onUpdate:() => { e.textContent = Math.round(v.n); }}); }); G.from('#room .pn', {opacity:0, y:14, duration:.5, stagger:.06, clearProps:'all'}); G.from('#room .arc line.on', {opacity:0, duration:.2, stagger:.02}); G.from('#room .eq i.on', {opacity:0, duration:.2, stagger:.012}); };
+const countUp = () => { if (!G) return; document.querySelectorAll('#room [data-up]').forEach(e => { const v = {n:0}, z = +e.dataset.up; G.to(v, {n:z, duration:1, ease:'power2.out', onUpdate:() => { e.textContent = Math.round(v.n); }}); }); G.from('#room .pn', {opacity:0, y:14, duration:.5, stagger:.06, clearProps:'opacity,transform'}); G.from('#room .arc line.on', {opacity:0, duration:.2, stagger:.02}); G.from('#room .eq i.on', {opacity:0, duration:.2, stagger:.012}); };
 
+const hmMore = () => { const k = (ic, n, at) => `<button ${at}>${svg(ic)}<span>${n}</span></button>`; return `<div class="qk4">${k('tv', L('شاشة العرض','TV display'), 'data-go="tv"')}${k('qr', L('الباركود','QR code'), 'data-go="app-qr"')}${k('building', L('الإعدادات','Settings'), 'data-go="app-set"')}${k('phone', L('ثبّت التطبيق','Install app'), 'data-install')}</div>${credit}`; };
 function home(trial){
-  const k = (ic, n, at) => `<button ${at}>${svg(ic)}<span>${n}</span></button>`;
-  if (isAdmin()) return trial + room() + `<div class="qk4">${k('tv', L('شاشة العرض','TV display'), 'data-go="tv"')}${k('qr', L('الباركود','QR code'), 'data-go="app-qr"')}${k('building', L('الإعدادات','Settings'), 'data-go="app-set"')}</div>` + credit;
-  const it = TK.filter(x => x.tech_id === ME.id), open = it.filter(x => x.status < 3), free = TK.filter(x => !x.tech_id && x.status < 3), mo = it.filter(x => x.created_at >= per('m', 0)[0]), dn = it.filter(x => x.status === 3), sec = (n, a) => `<h4 class="sh4">${n}</h4><div class="grid2">${a.map(card).join('')}</div>`;
+  if (isAdmin()) return trial + room();
+  const it = TK.filter(x => x.tech_id === ME.id), open = it.filter(x => x.status < 3), free = TK.filter(x => !x.tech_id && x.status < 3), mo = it.filter(x => x.created_at >= per('m', 0)[0]), dn = it.filter(x => x.status === 3), sec = (n, a) => `<h4 class="sh4">${n}</h4><div class="grid2 g1">${a.map(card).join('')}</div>`, mine = (open.length ? sec(L('مهامي','My tasks'), hot(open)) : '') + (free.length ? sec(L('متاحة للاستلام','Up for grabs'), hot(free).slice(0, 6)) : '');
   const wk = [...Array(7)].map((_,i) => { const a = sod() - (6 - i)*D; return [new Date(a).toLocaleDateString(LOC, {weekday:'short'}).replace(/^ال/,''), dn.filter(x => x.done_at >= a && x.done_at < a + D).length]; }), mx = Math.max(4, ...wk.map(w => w[1]));
-  return trial + `<div class="room rtk" id="room">${rdx([{f:'open', k:'blu', v:open.length, t:L('مهامي','Mine')},{f:'open', k:'red', v:open.filter(late).length, t:L('متأخرة','Late')},{f:'free', k:'yel', v:free.length, t:L('متاحة','Available')},{f:'s3', k:'grn', v:dn.filter(x => x.done_at >= per('m', 0)[0]).length, t:L('حليتها هالشهر','Solved this month')}])}
-    ${pn('p-rad', '', `<canvas id="rad" role="img" aria-label="${L('رادار مهامك','Radar of your tasks')}"></canvas><div id="tgt"></div>`)}
-    ${pn('p-arc', L('ضمن المهلة','On time'), arc(mo.length ? pctOf(mo) : 100, undefined, tn(mo.length ? pctOf(mo) : 100)))}
-    ${pn('p-led', L('حليت هالأسبوع','Solved this week'), `<div class="eq wk7">${wk.map(w => `<div style="--k:var(--c-grn)"><b class="n">${w[1] || ''}</b><p>${[...Array(6)].map((_,i) => `<i class="${i < Math.round(w[1]/mx*6) ? 'on' : ''}"></i>`).join('')}</p><span>${w[0].slice(0, 3)}</span></div>`).join('')}</div>`)}</div>`
-    + (open.length ? sec(L('مهامي','My tasks'), hot(open)) : '') + (free.length ? sec(L('متاحة للاستلام','Up for grabs'), hot(free).slice(0, 6)) : '') + credit;
+  return trial + `<div class="room rtk" id="room">${rdx([{f:'open', k:'blu', v:open.length, t:L('مهامي','Mine')},{f:'open', k:'red', v:open.filter(late).length, t:L('متأخرة','Late')},{f:'free', k:'yel', v:free.length, t:L('متاحة','Available')},{f:'s3', k:'grn', v:dn.filter(x => x.done_at >= per('m', 0)[0]).length, t:L('حليتها هالشهر','This month')}])}
+    ${deck([[L('الرادار','Radar'), pn('p-rad', '', `<canvas id="rad" role="img" aria-label="${L('رادار مهامك','Radar of your tasks')}"></canvas><div id="tgt"></div>`), 'x1'],
+    [L('المهام','Tasks'), pn('p-tsk', '', mine || empty(L('ما عليك شي الحين','Nothing on your plate right now'))), 'x4'],
+    [L('أدائي','My stats'), pn('p-arc', L('ضمن المهلة','On time'), arc(mo.length ? pctOf(mo) : 100, undefined, tn(mo.length ? pctOf(mo) : 100))) + pn('p-led', L('حليت هالأسبوع','Solved this week'), `<div class="eq wk7">${wk.map(w => `<div style="--k:var(--c-grn)"><b class="n">${w[1] || ''}</b><p>${[...Array(6)].map((_,i) => `<i class="${i < Math.round(w[1]/mx*6) ? 'on' : ''}"></i>`).join('')}</p><span>${w[0].slice(0, 3)}</span></div>`).join('')}</div>`) + `<div class="onlyph">${credit}</div>`, 'x2']])}</div>`;
 }
 let listN = 60;
 function list(trial){
@@ -520,29 +535,30 @@ function bindTab(){
 async function history_(x){ const tl = $('tl'); if (!tl) return;
   try { const ev = await A.events(x.id); if (detId === x.id && $('tl')) $('tl').innerHTML = ev.slice().reverse().map(l => `<div>${esc(l.text)}${l.by_name ? ` <span class="mut sm">· ${esc(l.by_name)}</span>` : ''}<small>${ago(l.created_at)}</small></div>`).join('') || '<div class="mut">ما فيه سجل</div>'; }
   catch(e) { if (detId === x.id && $('tl')) $('tl').innerHTML = `<div class="mut">${esc(e.message)}</div>`; } }
+let logO = false;
 async function detail(id, keep, live){
-  const x = TK.find(t => t.id === id); if (!x) { closeSheet(); return; } detId = id;
+  const x = TK.find(t => t.id === id); if (!x) { closeSheet(); return; } if (!keep) logO = false; detId = id;
   if (live && $('note') && document.activeElement === $('note')) return history_(x);
   const draft = keep && $('note') ? $('note').value : '';
   const adm = isAdmin(), mineT = x.tech_id === ME.id, can = adm || mineT;
   /* مهمة الفني: وقت كبير وزر واحد كبير للخطوة الجاية */
   const tk = !adm && x.status < 3 && !x.tech_id, own = !adm && mineT, act = tk ? [L('استلمه','Take it'), 'take'] : own ? [[L('ابدأ','Start'), 1],[L('خلّصته','Done'), 3],[L('كمّل','Resume'), 1],null][x.status] : null, sec = own ? {1:[L('ينتظر قطعة','Waiting for a part'), 2], 2:[L('خلّصته','Done'), 3], 3:[L('رجّعه مفتوح','Reopen'), 1]}[x.status] : null;
-  const html = `<div class="ms0" style="--k:var(--c-${kq(x)})"><div class="msc">${svg(x.category)}<span>#${x.no}</span>${x.priority > 1 ? `<span class="hot3">${T_(PR[x.priority])}</span>` : ''}</div><h2>${esc(x.title)}</h2>
+  const html = `<div class="msG${adm ? ' ad' : ''}"><div class="msL"><div class="ms0" style="--k:var(--c-${kq(x)})"><div class="mst"><div class="msc">${svg(x.category)}<span>#${x.no}</span>${x.priority > 1 ? `<span class="hot3">${T_(PR[x.priority])}</span>` : ''}</div><h2>${esc(x.title)}</h2></div>
       <div class="msa">${arc(x.status === 3 ? 100 : used(x)*100, tLeft(x).replace('−',''), kq(x))}<em>${x.status === 3 ? L('انحل','Solved') : late(x) ? L('متأخر','Late') : L('باقي','Left')}</em></div></div>
-    ${x.photo ? `<img class="photo" src="${esc(x.photo)}" alt="صورة المشكلة">` : ''}
     ${adm ? `<div class="steps${can ? '' : ' ro'}">${ST.map((s,i) => `<button data-st="${i}" class="${i === x.status ? 'cur' : i < x.status ? 'done' : ''}"${can ? '' : ' disabled'}><i>${svg(['list','wrench','clock','check'][i])}</i>${s}</button>`).join('')}</div>` : ''}
+    </div><div class="msR">${x.photo ? `<img class="photo" src="${esc(x.photo)}" alt="صورة المشكلة">` : ''}
     <div class="fx"><label>${svg('user')}${adm ? `<select id="dt" aria-label="الفني"><option value="">بدون فني</option>${MEM.filter(m => m.role === 'tech' || m.user_id === ME.id).map(m => `<option value="${esc(m.user_id)}" ${m.user_id === x.tech_id ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</select>` : `<b>${esc(x.tech_name) || 'بدون فني'}</b>`}</label>
       ${x.location ? `<div>${svg('building')}<b>${esc(x.location)}</b></div>` : ''}<div>${svg('clock')}<b class="n">${new Date(due(x)).toLocaleString(LOC, {weekday:'short', hour:'numeric', minute:'2-digit'})}</b></div>
       ${x.requester ? `<div>${svg('bell')}<b>${esc(x.requester)} · ${ago(x.created_at)}</b></div>` : ''}${x.phone ? `<a href="tel:${esc(x.phone)}">${svg('phone')}<b dir="ltr">${esc(x.phone)}</b></a>` : ''}</div>
     ${x.details ? `<p class="msd">${esc(x.details)}</p>` : ''}
-    ${act ? `<button class="lau msb" id="${act[1] === 'take' ? 'take' : 'mact'}"${act[1] === 'take' ? '' : ` data-st="${act[1]}"`} style="${act[1] === 3 ? '--a1:#8df5c6;--a2:#2fe39a;--a3:#12a56a' : ''}"><i></i><i></i><span>${act[0]}</span></button>` : ''}${sec ? `<button class="ms2" data-st="${sec[1]}">${sec[0]}</button>` : ''}
-    <span class="lb">السجل</span><div class="tl" id="tl"><div class="mut">…</div></div>
+    <details class="lg0" id="lg0"${logO || document.documentElement.dataset.form === 'pc' ? ' open' : ''}><summary>${svg('list')}${can ? L('السجل والملاحظات','History & notes') : L('السجل','History')}</summary><div class="tl" id="tl"><div class="mut">…</div></div>
     ${can ? `<div class="addrow"><input class="inp" id="note" placeholder="أضف ملاحظة" aria-label="ملاحظة" maxlength="500"><button class="btn" id="nb">إضافة</button></div>` : ''}
-    <div class="acts"><button class="btn gh" data-x>إغلاق</button>${adm ? `<button class="btn dn" id="del">حذف</button>` : ''}</div>`;
-  if (keep && $('sheet').classList.contains('open')) $('pn').innerHTML = '<div class="grab"></div>' + html; else openSheet(html);
+    ${adm ? `<div class="acts"><button class="btn dn" id="del">حذف</button></div>` : ''}</details></div>
+    ${act || sec ? `<div class="msF">${act ? `<button class="lau msb" id="${act[1] === 'take' ? 'take' : 'mact'}"${act[1] === 'take' ? '' : ` data-st="${act[1]}"`} style="${act[1] === 3 ? '--a1:#8df5c6;--a2:#2fe39a;--a3:#12a56a' : ''}"><i></i><i></i><span>${act[0]}</span></button>` : ''}${sec ? `<button class="ms2" data-st="${sec[1]}">${sec[0]}</button>` : ''}</div>` : ''}</div>`;
+  if (keep && $('sheet').classList.contains('open')) $('pn').innerHTML = shHd() + html; else openSheet(html);
   const pn = $('pn');
   if (draft && $('note')) $('note').value = draft;
-  pn.querySelector('[data-x]').onclick = closeSheet;
+  { const lg = $('lg0'); lg.addEventListener('toggle', () => { logO = lg.open; if (lg.open && document.documentElement.dataset.form !== 'pc') lg.scrollIntoView({block:'start', behavior:'smooth'}); }); }
   const upd = async (patch, log, msg) => { try { const r = await A.updateTicket(x, patch, log); Object.assign(x, r); TK = TK.map(t => t.id === x.id ? x : t); render(); detail(x.id, true); if (msg) toast(msg);
       if (G) G.from('#pn .steps .cur', {scale:.85, duration:.35, ease:'back.out(3)'}); } catch(e) { toast(e.message); await load(); render(); detail(x.id, true); } };
   if (can) pn.querySelectorAll('[data-st]').forEach(b => b.onclick = () => { const s = +b.dataset.st; if (s === x.status) return;
@@ -578,8 +594,8 @@ function bindForm(scope){
   return () => ({title:$('fT').value.trim(), category:cat, priority:pri, location:$('fL').value.trim(), requester:$('fR').value.trim(), phone:$('fN').value.trim(), details:$('fD').value.trim(), photoBlob:blob, photoData:data});
 }
 function newTicketSheet(){
-  openSheet(`<form id="nf" novalidate aria-label="بلاغ جديد">${wizHtml(ME.name)}<button class="btn gh blk" type="button" data-x>إلغاء</button></form>`);
-  const get = bindForm($('pn')), ready = wizard(); $('pn').querySelector('[data-x]').onclick = closeSheet;
+  openSheet(`<form id="nf" novalidate aria-label="بلاغ جديد">${wizHtml(ME.name)}</form>`);
+  const get = bindForm($('pn')), ready = wizard();
   $('nf').onsubmit = async e => { e.preventDefault(); if (!ready()) return; const b = $('rb'); b.classList.add('go'); busy(b, 1, '…');
     try { const no = await A.submitTicket(ME.company.code, get()); closeSheet(); toast(L('وصل البلاغ #','Request received #') + no); await load(); render(); }
     catch(err) { busy(b, 0); showErr('ferr', err); } };
@@ -770,7 +786,13 @@ async function route(){ document.body.classList.remove('ctlr');
 }
 /* رابط لنفس الصفحة المفتوحة: المتصفح ما يعيد فتحها لحاله */
 document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[href^="#"]'); if (a && a.getAttribute('href').slice(1) === location.hash.slice(1)) { e.preventDefault(); route(); } });
-document.addEventListener('click', e => { if (e.target.classList && e.target.classList.contains('bd')) closeSheet(); });
+document.addEventListener('click', e => { if ((e.target.classList && e.target.classList.contains('bd')) || (e.target.closest && e.target.closest('#pn [data-x]'))) closeSheet(); });
+addEventListener('keydown', e => { if (e.key === 'Escape' && $('sheet') && $('sheet').classList.contains('open')) closeSheet(); });
+{ let y0 = null, dy = 0; const pn = $('pn');
+  pn.addEventListener('touchstart', e => { y0 = e.target.closest('.shd') ? e.touches[0].clientY : null; dy = 0; }, {passive:true});
+  pn.addEventListener('touchmove', e => { if (y0 === null) return; dy = Math.max(0, e.touches[0].clientY - y0); if (G) G.set(pn, {y:dy}); }, {passive:true});
+  const end = () => { if (y0 === null) return; y0 = null; if (dy > 90) closeSheet(); if (G) G.to(pn, {y:0, duration:.3, delay:dy > 90 ? .3 : 0, ease:'power3.out'}); };
+  pn.addEventListener('touchend', end); pn.addEventListener('touchcancel', end); }
 addEventListener('hashchange', () => { const h = location.hash.slice(1); if (TABS.test(h) && root.querySelector('.amain')) { const t = (h.split('-')[1]) || 'home'; tab = t; if (!isAdmin() && ADM.includes(t)) tab = 'me';
   root.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === tab)); closeSheet(); root.scrollTo(0,0); render(true); } else { if (!TABS.test(h)) root.innerHTML = ''; route(); } });
 setInterval(() => { if (root.querySelector('.amain') && !$('sheet').classList.contains('open')) render(); }, 60000);
@@ -784,7 +806,7 @@ const isField = el => el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) && !/^(
 document.addEventListener('focusin', e => { if (!isField(e.target)) return; document.body.classList.add('kb');
   setTimeout(() => { vvSet(); try { e.target.scrollIntoView({block:'center', behavior:'smooth'}); } catch(_) {} }, 320); });
 document.addEventListener('focusout', () => { if (waiting) setTimeout(() => { if (waiting && !isField(document.activeElement)) render(); }, 400); });
-document.addEventListener('focusout', () => setTimeout(() => { if (!isField(document.activeElement)) { document.body.classList.remove('kb'); vvSet(); } }, 120));
+document.addEventListener('focusout', () => setTimeout(() => { if (!isField(document.activeElement)) { document.body.classList.remove('kb'); vvSet(); size(); } }, 120));
 
 /* التثبيت كتطبيق (ويندوز / أندرويد / آيفون) */
 let instEv = null;
@@ -792,13 +814,13 @@ addEventListener('beforeinstallprompt', e => { e.preventDefault(); instEv = e; }
 addEventListener('appinstalled', () => toast(L('انثبّت التطبيق','App installed')));
 document.addEventListener('click', async e => { const b = e.target.closest && e.target.closest('[data-install]'); if (!b) return;
   if (instEv) { instEv.prompt(); try { await instEv.userChoice; } catch(_) {} instEv = null; return; }
-  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent), win = /windows/i.test(navigator.userAgent);
+  const ios = OS === 'ios', win = OS === 'windows';
   openSheet(`<h2>${L('ثبّت بلاغ كتطبيق','Install Balagh as an app')}</h2>
     <div class="opt" style="margin-top:14px"><div class="ic">${svg('phone')}</div><div><b>${L('آيفون وآيباد','iPhone & iPad')}</b><span>${L('افتح الرابط في Safari ← زر المشاركة ← «إضافة إلى الشاشة الرئيسية».','Open the link in Safari → Share → “Add to Home Screen”.')}</span></div></div>
     <div class="opt"><div class="ic">${svg('dev')}</div><div><b>${L('ويندوز','Windows')}</b><span>${L('افتح الرابط في Edge أو Chrome ← اضغط أيقونة التثبيت في شريط العنوان (أو القائمة ⋯ ← التطبيقات ← تثبيت). يفتح كبرنامج في نافذة لحاله ويطلع في قائمة ابدأ.','Open the link in Edge or Chrome → click the install icon in the address bar (or ⋯ menu → Apps → Install). It opens in its own window and appears in the Start menu.')}</span></div></div>
     <div class="opt"><div class="ic">${svg('phone')}</div><div><b>${L('أندرويد','Android')}</b><span>${L('افتح الرابط في Chrome ← القائمة ⋮ ← «تثبيت التطبيق».','Open the link in Chrome → ⋮ menu → “Install app”.')}</span></div></div>
     <div class="acts"><button class="btn gh" data-x>${L('تمام','Got it')}</button></div>`);
-  $('pn').querySelector('[data-x]').onclick = closeSheet;
+ 
   const o = $('pn').querySelectorAll('.opt'); o[ios ? 0 : win ? 1 : 2].classList.add('on'); });
 
 /* شاشة البداية والحقوق */
